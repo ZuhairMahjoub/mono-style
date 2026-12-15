@@ -3,17 +3,16 @@
 namespace App\Services;
 
 use App\Enums\UserRole;
-use App\Mail\WelcomeMail;
+use App\Events\AccountRegistered;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 
 final class UserService
 {
     public function register(array $data): User
     {
         $user = User::create($data)->refresh();
-        Mail::to($user->email)->send(new WelcomeMail($user));
+        AccountRegistered::dispatch($user);
 
         return $user;
     }
