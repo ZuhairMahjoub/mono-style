@@ -10,12 +10,10 @@ use Illuminate\Support\Facades\DB;
 
 final class OrderService
 {
-    public function create(array $data, ?User $user): Order
+    public function create(array $data, User $user): Order
     {
         return DB::transaction(function () use ($data, $user) {
-            $order = new Order($user
-                ? ['role' => 'user', 'user_id' => $user->id]
-                : ['role' => 'guest', 'customer_name' => $data['customer_name'], 'customer_email' => $data['customer_email']]);
+            $order = new Order(['role' => 'user', 'user_id' => $user->id]);
 
             return $this->reserve($order, $data['products']);
         }, 3);

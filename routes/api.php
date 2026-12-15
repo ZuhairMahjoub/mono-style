@@ -45,8 +45,8 @@ Route::get('products', [CatalogController::class, 'index']);
 Route::get('product/{product_id}', [CatalogController::class, 'showProduct']);
 Route::get('products/category/{category_id}', [CatalogController::class, 'index']);
 
-Route::post('/orders', [OrderController::class, 'store']);
 Route::prefix('/orders')->middleware('auth:sanctum')->group(function () {
+    Route::post('', [OrderController::class, 'store']);
     Route::get('/all', [OrderController::class, 'getAllOrdersInDifferentSituations']);
     Route::get('', [OrderController::class, 'index']);
     Route::put('/{order}', [OrderController::class, 'update']);
