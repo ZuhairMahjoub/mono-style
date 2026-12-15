@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\CategoryResource;
 use App\Models\Category;
 
 class CategoryController extends Controller
@@ -13,7 +14,7 @@ class CategoryController extends Controller
 
         return response([
             'message' => 'Operation Copleted Successfully',
-            'information' => $childrenCategories,
+            'information' => CategoryResource::collection($childrenCategories),
         ], 200);
     }
 
@@ -24,7 +25,7 @@ class CategoryController extends Controller
 
         return response([
             'message' => 'Operation Copleted Successfully',
-            'information' => $parentCategory,
+            'information' => CategoryResource::collection($parentCategory),
         ], 200);
     }
 }

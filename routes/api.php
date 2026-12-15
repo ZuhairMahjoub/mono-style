@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/users', function (Request $request) {
-    return $request->user();
+    return \App\Http\Resources\UserResource::make($request->user())->resolve($request);
 })->middleware('auth:sanctum');
 
 Route::get('children/categories/{parent_id}', [CategoryController::class, 'getChildrenCategories']);

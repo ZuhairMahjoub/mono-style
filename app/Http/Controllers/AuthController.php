@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\UserStoreRequest;
+use App\Http\Resources\UserResource;
 use App\Mail\WelcomeMail;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -23,7 +24,7 @@ class AuthController extends Controller
 
         return response()->json([
             'message' => 'Your mono_style account has been created successfully',
-            'user' => $user,
+            'user' => UserResource::make($user),
         ], 201);
     }
 
@@ -40,7 +41,7 @@ class AuthController extends Controller
         return response()->json([
             'message' => 'Login successful',
             'token' => $token,
-            'user' => $user,
+            'user' => UserResource::make($user),
         ], 200);
     }
 

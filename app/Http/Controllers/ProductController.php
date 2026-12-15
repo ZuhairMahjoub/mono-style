@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ProductStoreRequest;
 use App\Http\Requests\ProductUpdateRequest;
+use App\Http\Resources\ProductResource;
 use App\Models\Product;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Storage;
@@ -31,7 +32,7 @@ class ProductController extends Controller
 
         return response()->json([
             'message' => 'Operation Completed Successfully',
-            'product' => $product->load('category', 'categories'),
+            'product' => ProductResource::make($product->load('category', 'categories')),
         ], 201);
     }
 
@@ -84,22 +85,6 @@ class ProductController extends Controller
 
         $product->refresh();
 
-        $imageUrl = $product->image ? asset('storage/'.$product->image) : null;
-
-        return response()->json([
-            'message' => 'Product updated successfully',
-            'product' => [
-                'id' => $product->id,
-                'name' => $product->name,
-                'description' => $product->description,
-                'price' => $product->price,
-                'stock' => $product->stock,
-                'category_id' => $product->category_id,
-                'created_at' => $product->created_at,
-                'updated_at' => $product->updated_at,
-                'image' => $product->image,
-                'image_url' => $imageUrl,
-            ],
-        ], 200);
+        return response()->json(['message' => 'Product updated successfully', 'product' => ProductResource::make($product)]);
     }
 }
