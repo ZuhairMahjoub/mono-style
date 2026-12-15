@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\OrderStoreRequest;
 use App\Http\Requests\OrderUpdateRequest;
+use App\Http\Requests\PageRequest;
 use App\Http\Resources\OrderResource;
 use App\Models\Order;
 use App\Services\OrderService;
@@ -44,59 +45,58 @@ class OrderController extends Controller
         return response()->json(['message' => 'Order deleted successfully']);
     }
 
-    public function index()
+    public function index(PageRequest $request)
     {
         $this->authorize('viewAny', Order::class);
 
-        $orders = Order::with([
-            'items.product', // تحميل order items + معلومات المنتج
-        ])->get();
+        $page = $request->pageOf(Order::with('items.product'));
+        $orders = $page->getCollection();
 
         return response()->json([
             'message' => 'success',
-            'orders' => OrderResource::collection($orders),
+            'meta' => $request->metadata($page), 'orders' => OrderResource::collection($orders),
         ]);
     }
 
-    public function getAllOrdersInDifferentSituations()
+    public function getAllOrdersInDifferentSituations(PageRequest $request)
     {
         $this->authorize('viewAny', Order::class);
 
-        $orders = Order::withTrashed()
+        $page = $request->pageOf(Order::withTrashed()
             ->with([
                 'items' => function ($q) {
                     $q->withTrashed();   // مهم جداً
                 },
                 'items.product',
             ])
-            ->get()
-            ->map(function ($order) {
-                return [
-                    'order_id' => $order->id,
-                    'is_deleted' => $order->trashed(),
+        );
+        $orders = $page->getCollection()->map(function ($order) {
+            return [
+                'order_id' => $order->id,
+                'is_deleted' => $order->trashed(),
 
-                    'items' => $order->items->map(function ($item) {
-                        return [
-                            'product_id' => $item->product_id,
-                            'name' => $item->name,
-                            'price' => $item->price,
-                            'quantity' => $item->quantity,
-                            'is_deleted' => $item->trashed(), // إذا بدك تعرف إذا محذوف
+                'items' => $order->items->map(function ($item) {
+                    return [
+                        'product_id' => $item->product_id,
+                        'name' => $item->name,
+                        'price' => $item->price,
+                        'quantity' => $item->quantity,
+                        'is_deleted' => $item->trashed(), // إذا بدك تعرف إذا محذوف
 
-                            'product' => $item->product ? [
-                                'id' => $item->product->id,
-                                'stock' => $item->product->stock,
-                                'description' => $item->product->description,
-                                'status' => $item->product->status,
-                            ] : null,
-                        ];
-                    }),
-                ];
-            });
+                        'product' => $item->product ? [
+                            'id' => $item->product->id,
+                            'stock' => $item->product->stock,
+                            'description' => $item->product->description,
+                            'status' => $item->product->status,
+                        ] : null,
+                    ];
+                }),
+            ];
+        });
 
         return response()->json([
             'message' => 'success',
-            'orders' => $orders,
+            'meta' => $request->metadata($page), 'orders' => $orders,
         ]);
     }
 

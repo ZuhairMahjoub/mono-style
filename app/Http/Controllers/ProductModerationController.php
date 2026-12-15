@@ -3,35 +3,38 @@
 namespace App\Http\Controllers;
 
 use App\Enums\ProductStatus;
+use App\Http\Requests\PageRequest;
 use App\Http\Resources\ProductResource;
 use App\Models\Product;
 
 class ProductModerationController extends Controller
 {
-    public function adminIndex()
+    public function adminIndex(PageRequest $request)
     {
-        $products = Product::with('category', 'user')->get();
+        $page = $request->pageOf(Product::with('category', 'user:id,name,email,role,created_at,updated_at,email_verified_at'));
+        $products = $page->getCollection();
 
         return response()->json([
             'status' => 'success',
             'message' => 'All products retrieved successfully',
-            'data' => [
+            'meta' => $request->metadata($page), 'data' => [
                 'count' => $products->count(),
                 'items' => ProductResource::collection($products),
             ],
         ]);
     }
 
-    public function pending()
+    public function pending(PageRequest $request)
     {
-        $products = Product::with('category', 'user')
+        $page = $request->pageOf(Product::with('category', 'user:id,name,email,role,created_at,updated_at,email_verified_at')
             ->where('status', ProductStatus::Pending->value)
-            ->get();
+        );
+        $products = $page->getCollection();
 
         return response()->json([
             'status' => 'success',
             'message' => 'Pending products retrieved',
-            'data' => ProductResource::collection($products),
+            'meta' => $request->metadata($page), 'data' => ProductResource::collection($products),
         ]);
     }
 
