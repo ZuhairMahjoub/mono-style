@@ -200,4 +200,86 @@ class StorefrontTest extends TestCase
         $this->deleteJson($url)->assertOk();
         $this->getJson('/api/orders/all')->assertOk()->assertJsonPath('orders.0.is_deleted', true);
     }
+
+    public function test_pagination_and_account_resource(): void
+    {
+        $this->coat->update(['status' => 'approved']);
+        $this->getJson('/api/products?per_page=1')
+            ->assertJsonPath('data.items.0.id', $this->coat->id)
+            ->assertJsonPath('meta.has_more', true);
+        $this->getJson('/api/products?per_page=1&page=2')
+            ->assertJsonPath('data.items.0.id', $this->shirt->id)
+            ->assertJsonPath('meta.has_more', false);
+        $this->admin();
+        $this->getJson('/api/admin/products/all?per_page=1')->assertOk()
+            ->assertJsonCount(1, 'data.items')->assertJsonPath('meta.has_more', true)
+            ->assertJsonMissingPath('data.items.0.user.password');
+        $this->getJson('/api/account?per_page=1')->assertJsonCount(1, 'users')
+            ->assertJsonPath('total_users', 2)->assertJsonMissingPath('users.0.remember_token');
+    }
+
+    public function test_product_categories_are_synchronized_and_removable(): void
+    {
+        Sanctum::actingAs($this->owner);
+        $category = Category::create(['name' => 'New']);
+        $url = '/api/product/'.$this->shirt->id;
+        $this->putJson($url, ['extra_categories' => [$category->id]])->assertOk()
+            ->assertJsonPath('product.categories.0.id', $category->id);
+        $this->putJson($url, ['extra_categories' => []])->assertOk()->assertJsonCount(0, 'product.categories');
+        $this->assertDatabaseCount('category_product', 0);
+    }
+
+    public function test_duplicate_lines_and_insufficient_stock(): void
+    {
+        Sanctum::actingAs($this->owner);
+        $line = $this->cart()['products'][0];
+        $this->postJson('/api/orders', ['products' => [$line, $line]])->assertStatus(400)
+            ->assertJsonPath('available_stock', 1)->assertJsonPath('status', 'error');
+        $this->assertEquals(3, $this->shirt->refresh()->stock);
+        $this->assertDatabaseCount('orders', 0);
+        $id = $this->postJson('/api/orders', $this->cart())->assertOk()->json('order.id');
+        $this->getJson('/api/orders/'.$id)->assertOk()->assertJsonPath('order.items.0.quantity', 2);
+    }
+
+    public function test_registration_enqueues_one_database_job_and_worker_delivers(): void
+    {
+        Mail::fake();
+        config(['queue.default' => 'database']);
+        $user = app(\App\Services\UserService::class)->register([
+            'email' => 'worker@example.com', 'name' => 'Worker', 'password' => 'Test!1234',
+        ]);
+        Mail::assertNothingSent();
+        $this->assertDatabaseCount('jobs', 1);
+        $this->artisan('queue:work database --once --stop-when-empty --sleep=0')->assertSuccessful();
+        $this->assertDatabaseCount('jobs', 0);
+        Mail::assertSent(\App\Mail\WelcomeMail::class, fn ($mail) => $mail->hasTo($user->email));
+    }
+
+    public function test_checkout_limit_is_scoped_to_account(): void
+    {
+        Sanctum::actingAs($this->owner);
+        for ($i = 0; $i < 20; $i++) {
+            $this->postJson('/api/orders', [])->assertUnprocessable();
+        }
+        $this->postJson('/api/orders', $this->cart())->assertStatus(429)->assertHeader('Retry-After');
+        $this->assertEquals(3, $this->shirt->refresh()->stock);
+        Sanctum::actingAs(User::factory()->create()->refresh());
+        $this->postJson('/api/orders', $this->cart())->assertOk();
+    }
+
+    public function test_password_change_revokes_existing_tokens(): void
+    {
+        $token = $this->owner->createToken('existing')->plainTextToken;
+        $this->withToken($token)->putJson('/api/account/'.$this->owner->id, [
+            'password' => 'NewPassword!43', 'password_confirmation' => 'NewPassword!43',
+        ])->assertOk();
+        $this->app['auth']->forgetGuards();
+        $this->getJson('/api/users')->assertUnauthorized();
+    }
+
+    public function test_logout_handles_web_guard_without_deleting_transient_token(): void
+    {
+        $this->actingAs($this->owner, 'web')->postJson('/api/logout')->assertOk();
+        $this->assertGuest('web');
+    }
 }
