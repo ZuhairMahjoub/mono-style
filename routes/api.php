@@ -10,6 +10,10 @@ use App\Http\Controllers\UserController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
+foreach (['user_id', 'category_id', 'product_id', 'parent_id', 'children_id', 'id', 'order'] as $parameter) {
+    Route::pattern($parameter, '[0-9]+');
+}
+
 Route::get('/users', function (Request $request) {
     return \App\Http\Resources\UserResource::make($request->user())->resolve($request);
 })->middleware('auth:sanctum');
@@ -25,8 +29,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('logout', [AuthController::class, 'logout']);
 });
 Route::middleware(['auth:sanctum', 'checkAdmin'])->delete('account', [UserController::class, 'deleteall']);
-Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login', [AuthController::class, 'login']);
+Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:registration');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
 
 Route::prefix('product')->middleware('auth:sanctum')->group(function () {
     Route::post('/', [ProductController::class, 'store']);
@@ -46,7 +50,7 @@ Route::get('product/{product_id}', [CatalogController::class, 'showProduct']);
 Route::get('products/category/{category_id}', [CatalogController::class, 'index']);
 
 Route::prefix('/orders')->middleware('auth:sanctum')->group(function () {
-    Route::post('', [OrderController::class, 'store']);
+    Route::post('', [OrderController::class, 'store'])->middleware('throttle:checkout');
     Route::get('/all', [OrderController::class, 'getAllOrdersInDifferentSituations']);
     Route::get('', [OrderController::class, 'index']);
     Route::put('/{order}', [OrderController::class, 'update']);

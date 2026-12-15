@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Password as RulesPassword;
+
 class UserUpdateRequest extends FormRequest
 {
     /**
@@ -21,21 +22,20 @@ class UserUpdateRequest extends FormRequest
      */
     public function rules(): array
     {
-        
-            
+
         return [
-         'name'=>'sometimes|string|max:50',
-         'email'=>'sometimes|email|max:255|unique:users,email,'. $this->user_id,
-         'password'=>[
-            'sometimes',
-            'string',
-            RulesPassword::min(8)
-            ->mixedCase()
-            ->numbers()
-            ->symbols(),
-            'confirmed',
-         ]
-    
+            'name' => 'sometimes|string|max:50',
+            'email' => ['sometimes', 'email', 'max:255', \Illuminate\Validation\Rule::unique('users', 'email')->ignore((int) $this->route('user_id'))],
+            'password' => [
+                'sometimes',
+                'string',
+                RulesPassword::min(8)
+                    ->mixedCase()
+                    ->numbers()
+                    ->symbols(),
+                'confirmed',
+            ],
+
         ];
     }
 }

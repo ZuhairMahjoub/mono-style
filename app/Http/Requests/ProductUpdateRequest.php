@@ -14,17 +14,17 @@ class ProductUpdateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'price'=> 'sometimes|numeric|min:0',
-            'description'=> 'sometimes|string',
-            'category_id'=> 'sometimes|exists:categories,id',
+            'price' => 'sometimes|numeric|min:0|max:999999.99|decimal:0,2',
+            'description' => 'sometimes|string',
+            'category_id' => 'sometimes|exists:categories,id',
             'name' => 'sometimes|string|max:255',
-           'image' =>'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
 
-            'stock'=>'sometimes|integer|min:0',
+            'stock' => 'sometimes|integer|min:0|max:2147483647',
 
             // الفئات الإضافية
-            'extra_categories'     => 'sometimes|array',
-            'extra_categories.*'   => 'sometimes|integer|exists:categories,id',
+            'extra_categories' => 'sometimes|array',
+            'extra_categories.*' => 'sometimes|integer|exists:categories,id',
         ];
     }
 }
