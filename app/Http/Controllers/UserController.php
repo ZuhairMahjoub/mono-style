@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\PageRequest;
 use App\Http\Requests\UserUpdateRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
@@ -14,15 +15,16 @@ class UserController extends Controller
 
     public function __construct(private readonly UserService $service) {}
 
-    public function getUsers()
+    public function getUsers(PageRequest $request)
     {
         $this->authorize('viewAny', User::class);
-        $users = User::all();
-        $count = $users->count();
+        $page = $request->pageOf(User::select('id', 'name', 'email', 'role', 'created_at', 'updated_at', 'email_verified_at'));
+        $users = $page->getCollection();
+        $count = User::count();
 
         return response([
             'message' => 'Operation Completed Successfully',
-            'total_users' => $count,
+            'meta' => $request->metadata($page), 'total_users' => $count,
             'users' => UserResource::collection($users),
         ], 200);
     }
