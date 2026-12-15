@@ -1,53 +1,21 @@
- Monostyle E-Commerce Backend API
-A secure, high-performance, and concurrency-safe backend e-commerce system built with Laravel. It features robust transactional order management, a multi-tier product moderation workflow, dynamic image storage, asynchronous email notifications (WelcomeMail), flexible polymorphic authentication (supporting registered users and guests), and fine-grained authorization policies.
+# Mono Style · Laravel API
 
- Key Technical Features
-Concurrency & Race Condition Mitigation:
+Guests can browse categories, search the catalog and view approved products. **Checkout requires sign-in.** All order routes use Laravel Sanctum.
 
-Uses database transactions (DB::transaction) combined with pessimistic locking (lockForUpdate()) on inventory rows during checkout, updates, and cancellations to completely prevent overselling.
+[Backend guide](docs/backend.md) · [دليل رحلة المستخدم وقائمة التحقق بالعربية](docs/mono-style-workflow-ar.pdf)
 
-Historical Data Integrity:
+## From browsing to checkout
 
-Caches product names and prices directly inside the order_items table at the exact time of purchase, preventing historical discrepancies if original products are modified or soft-deleted later.
+1. Browse with `GET /api/products` and inspect a product with `GET /api/product/{product_id}`.
+2. New users register via `POST /api/register`. Sign in with `POST /api/login` to obtain a bearer token.
+3. Send product IDs and quantities to `POST /api/orders` with `Authorization: Bearer <token>` and `Accept: application/json`. Unauthenticated JSON requests return **401** without creating an order or changing inventory.
+4. Save the returned order ID. The owner or an administrator can view, replace or cancel the order at `/api/orders/{order}` using GET, PUT or DELETE.
+5. Sign out via `POST /api/logout` to revoke the current bearer token.
 
-Product Moderation Workflow:
+## How the backend works
 
-Newly submitted products default to a pending status and remain hidden from public consumers until explicitly reviewed and approved (approved) or rejected (rejected) by an administrator.
-
-Polymorphic / Guest Checkout Support:
-
-Dynamically handles orders for both authenticated Laravel Sanctum users and guest shoppers (collecting customer name and email via conditional validation rules).
-
-Advanced Soft Deletes & Auditing:
-
-Traverses deep relationships using withTrashed() to generate comprehensive audit reports tracking active vs. archived statuses across orders, items, and products.
-
-Strict RBAC & Policy Authorization:
-
-Enforces role-based access control using custom middlewares (RoleMiddleware, IsAdmin) alongside model policies (OrderPolicy, ProductPolicy, UserPolicy).
-
-Automated Notifications:
-
-Dispatches asynchronous welcome emails (WelcomeMail) upon user registration.
-
- Architecture & Core Components Breakdown
-1. Controllers
-OrderController: Manages atomic checkouts, stock locks, updates, soft-deletes, restorations, and deep-audit listing (getAllOrdersInDifferentSituations).
-
-ProductController: Handles multi-attribute creation, image uploads with asset URL mapping, many-to-many category syncing (extra_categories), public filtering, and admin moderation endpoints.
-
-UserController: Manages registration (with secure Bcrypt hashing and dispatching WelcomeMail), token-based authentication (Login/Logout), user profile modifications, and hierarchical category traversal.
-
-2. Middlewares & Policies
-RoleMiddleware / IsAdmin: Secures administrative routes by validating user roles against incoming requests.
-
-OrderPolicy / ProductPolicy / UserPolicy: Implements resource-level authorization ensuring users can only view, update, or delete their own data unless acting as an administrator.
-
-3. Form Requests & Mailables
-OrderStoreRequest / OrderUpdateRequest: Validates multi-item structures with conditional guest rules.
-
-ProductStoreRequest / ProductUpdateRequest: Validates pricing, stock, images, and extra categories.
-
-UserStoreRequest / UserUpdateRequest: Enforces strict password complexity rules (RulesPassword) and email uniqueness checks.
-
-WelcomeMail: Mailable class handling the welcome email template (emails.welcomeUser) sent upon successful user registration.
+- **Accounts** — `AuthController` handles registration, welcome email and tokens. `UserController` manages accounts. `UserPolicy` checks access.
+- **Catalog** — `CategoryController` handles category navigation. `CatalogController` lists approved products and supports search and pagination.
+- **Selling** — `ProductController` handles product submissions, images and edits. New products stay pending until an administrator reviews them through `ProductModerationController`.
+- **Orders** — `OrderStoreRequest` and `OrderUpdateRequest` validate product IDs and quantities. `OrderController` delegates writes to `OrderService`, which uses transactions and inventory locks. `OrderQuote` calculates totals from catalog prices and checks combined quantities for repeated products.
+- **History** — Order items retain product names and prices at purchase. Cancellation restores stock for existing products and soft-deletes the order and its items. Administrators can inspect archived records via `GET /api/orders/all`.
