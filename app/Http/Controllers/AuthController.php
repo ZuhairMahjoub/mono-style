@@ -31,7 +31,7 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         if (! Auth::attempt($request->only('email', 'password'))) {
-            return response()->json(['message' => 'Invalid credentials'], 401);
+            abort(401);
         }
 
         $user = User::where('email', $request->email)->first();
