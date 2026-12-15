@@ -24,10 +24,10 @@ use HasApiTokens, HasFactory, Notifiable;
      *
      * @var list<string>
      */
-    // protected $hidden = [
-    //     'password',
-    //     'remember_token',
-    // ];
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
 
     /**
      * Get the attributes that should be cast.
