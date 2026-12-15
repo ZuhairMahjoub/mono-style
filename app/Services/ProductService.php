@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\ProductStatus;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -13,7 +14,7 @@ final class ProductService
 {
     public function create(User $owner, array $data): Product
     {
-        return $this->save(new Product(['user_id' => $owner->id, 'status' => 'pending']), $data);
+        return $this->save(new Product(['user_id' => $owner->id, 'status' => ProductStatus::Pending->value]), $data);
     }
 
     public function update(Product $product, array $data): Product
@@ -24,7 +25,7 @@ final class ProductService
     private function editable(Product $product): Product
     {
         $product = Product::lockForUpdate()->findOrFail($product->id);
-        if ($product->status !== 'approved') {
+        if ($product->status !== ProductStatus::Approved->value) {
             throw new AuthorizationException('Only approved products can be changed.');
         }
 

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Domain\Orders\OrderQuote;
+use App\Enums\OrderStatus;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
@@ -13,7 +14,7 @@ final class OrderService
     public function create(array $data, User $user): Order
     {
         return DB::transaction(function () use ($data, $user) {
-            $order = new Order(['role' => 'user', 'user_id' => $user->id]);
+            $order = new Order(['status' => OrderStatus::Pending->value, 'role' => 'user', 'user_id' => $user->id]);
 
             return $this->reserve($order, $data['products']);
         }, 3);

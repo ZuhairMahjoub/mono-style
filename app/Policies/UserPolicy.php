@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
 
@@ -12,9 +13,10 @@ class UserPolicy
      */
     public function viewAny(User $user)
     {
-        if($user->role==='admin'){
+        if ($user->role === UserRole::Admin->value) {
             return Response::allow();
         }
+
         return Response::deny('Only admin can do that');
     }
 
@@ -23,14 +25,15 @@ class UserPolicy
      */
     public function view(User $user, User $model)
     {
-        if($user->role==='admin'){
-         return Response::allow();
+        if ($user->role === UserRole::Admin->value) {
+            return Response::allow();
         }
-        if($user->id===$model->id){
-         return Response::allow();
+        if ($user->id === $model->id) {
+            return Response::allow();
         }
+
         return Response::deny('You are not allowed to view this profile');
-    
+
     }
 
     /**
@@ -46,12 +49,13 @@ class UserPolicy
      */
     public function update(User $user, User $model)
     {
-        if($user->role==='admin'){
-         return Response::allow();
+        if ($user->role === UserRole::Admin->value) {
+            return Response::allow();
         }
-        if($user->id===$model->id){
-         return Response::allow();
+        if ($user->id === $model->id) {
+            return Response::allow();
         }
+
         return Response::deny('You are not allowed to update this profile');
     }
 
@@ -60,14 +64,15 @@ class UserPolicy
      */
     public function delete(User $user, User $model)
     {
-        if($user->role==='admin'){
-         return Response::allow();
+        if ($user->role === UserRole::Admin->value) {
+            return Response::allow();
         }
-        if($user->id===$model->id){
-         return Response::allow();
+        if ($user->id === $model->id) {
+            return Response::allow();
         }
+
         return Response::deny('You are not allowed to delete this profile');
-    
+
     }
 
     /**
