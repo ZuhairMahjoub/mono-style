@@ -20,9 +20,9 @@ class OrderUpdateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'products' => ['required', 'array', 'min:1'],
+            'products' => ['required', 'array', 'list', 'min:1', 'max:100'],
             'products.*.id' => ['required', 'integer', 'exists:products,id'],
-            'products.*.quantity' => ['required', 'integer', 'min:1'],
+            'products.*.quantity' => ['required', 'integer', 'min:1', 'max:2147483647'],
         ];
     }
 }

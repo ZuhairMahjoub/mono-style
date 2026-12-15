@@ -2,35 +2,17 @@
 
 namespace App\Providers;
 
-use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
-use Illuminate\Support\Facades\Gate;
-use App\Models\Order;
-use App\Models\Product;
-use App\Models\User;
-use App\Policies\OrderPolicy;
-use App\Policies\ProductPolicy;
-use App\Policies\UserPolicy;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\ServiceProvider;
 
-class AuthServiceProvider extends ServiceProvider
+final class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * الخريطة بين الموديلات والسياسات (Policies)
-     *
-     * @var array<class-string, class-string>
-     */
-    protected $policies = [
-        Order::class => OrderPolicy::class,
-        Product::class=>ProductPolicy::class,
-        User::class=>UserPolicy::class
-    ];
-
-    /**
-     * Register any authentication / authorization services.
-     */
     public function boot(): void
     {
-        $this->registerPolicies();
-
-        // تقدر تضيف Gates هنا لو احتجت لاحقًا
+        RateLimiter::for('login', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
+        RateLimiter::for('registration', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
+        RateLimiter::for('checkout', fn (Request $request) => Limit::perMinute(20)->by($request->user()->getAuthIdentifier()));
     }
 }
