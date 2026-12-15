@@ -41,9 +41,7 @@ class ProductController extends Controller
         $product = Product::findOrFail($product_id);
         $this->authorize('delete', $product);
         if ($product->status !== 'approved') {
-            return response()->json([
-                'message' => 'can not delete until admin approves it',
-            ], 403);
+            abort(403, 'can not delete until admin approves it');
         }
         if ($product->image && Storage::disk('public')->exists($product->image)) {
             Storage::disk('public')->delete($product->image);
@@ -65,9 +63,7 @@ class ProductController extends Controller
 
         // 1️⃣ check status first
         if ($product->status !== 'approved') {
-            return response()->json([
-                'message' => 'can not update it until admin approves it',
-            ], 403);
+            abort(403, 'can not update it until admin approves it');
         }
 
         // 2️⃣ update image normally
