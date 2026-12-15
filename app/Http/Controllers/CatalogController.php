@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\ProductResource;
 use App\Models\Product;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -15,7 +16,7 @@ final class CatalogController extends Controller
 
     private function present(Product $product): array
     {
-        return [...$product->toArray(), 'image' => $product->image ? asset('storage/'.$product->image) : null];
+        return [...ProductResource::make($product)->resolve(), 'image' => $product->image ? asset('storage/'.$product->image) : null];
     }
 
     public function index(Request $request, ?string $category_id = null)

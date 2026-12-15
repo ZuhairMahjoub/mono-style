@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\OrderStoreRequest;
 use App\Http\Requests\OrderUpdateRequest;
+use App\Http\Resources\OrderResource;
 use App\Models\Order;
 use App\Services\OrderService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -20,7 +21,7 @@ class OrderController extends Controller
 
         return response()->json([
             'message' => 'Operation Completed Successfully',
-            'order' => $order,
+            'order' => OrderResource::make($order),
             'total_price' => $order->total_price,
         ]);
     }
@@ -31,7 +32,7 @@ class OrderController extends Controller
 
         return response()->json([
             'message' => 'Order updated successfully',
-            'order' => $this->orders->update($order, $request->validated('products')),
+            'order' => OrderResource::make($this->orders->update($order, $request->validated('products'))),
         ]);
     }
 
@@ -53,7 +54,7 @@ class OrderController extends Controller
 
         return response()->json([
             'message' => 'success',
-            'orders' => $orders,
+            'orders' => OrderResource::collection($orders),
         ]);
     }
 
@@ -102,10 +103,11 @@ class OrderController extends Controller
     public function show(Order $order)
     {
         $this->authorize('view', $order);
+        $order->load('items');
 
         return response()->json([
             'message' => 'success',
-            'order' => $order,
+            'order' => OrderResource::make($order),
         ], 200);
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\UserUpdateRequest;
+use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 
@@ -19,7 +20,7 @@ class UserController extends Controller
         return response([
             'message' => 'Operation Completed Successfully',
             'total_users' => $count,
-            'users' => $users,
+            'users' => UserResource::collection($users),
         ], 200);
     }
 
@@ -30,7 +31,7 @@ class UserController extends Controller
 
         return response([
             'message' => 'Operation Completed Successfully',
-            'user' => $user,
+            'user' => UserResource::make($user),
         ]);
     }
 
@@ -43,7 +44,7 @@ class UserController extends Controller
 
         return response([
             'message' => 'Operation Completed Successfully',
-            'user' => $user,
+            'user' => UserResource::make($user),
         ], 200);
     }
 

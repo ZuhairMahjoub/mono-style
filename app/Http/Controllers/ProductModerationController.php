@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\ProductResource;
 use App\Models\Product;
 
 class ProductModerationController extends Controller
@@ -9,18 +10,13 @@ class ProductModerationController extends Controller
     public function adminIndex()
     {
         $products = Product::with('category', 'user')->get();
-        $products->transform(function ($product) {
-            $product->image_url = $product->image ? asset('storage/'.$product->image) : null;
-
-            return $product;
-        });
 
         return response()->json([
             'status' => 'success',
             'message' => 'All products retrieved successfully',
             'data' => [
                 'count' => $products->count(),
-                'items' => $products,
+                'items' => ProductResource::collection($products),
             ],
         ]);
     }
@@ -30,16 +26,11 @@ class ProductModerationController extends Controller
         $products = Product::with('category', 'user')
             ->where('status', 'pending')
             ->get();
-        $products->transform(function ($product) {
-            $product->image_url = $product->image ? asset('storage/'.$product->image) : null;
-
-            return $product;
-        });
 
         return response()->json([
             'status' => 'success',
             'message' => 'Pending products retrieved',
-            'data' => $products,
+            'data' => ProductResource::collection($products),
         ]);
     }
 
@@ -53,7 +44,7 @@ class ProductModerationController extends Controller
         return response()->json([
             'status' => 'success',
             'message' => 'Product approved successfully',
-            'product' => $product,
+            'product' => ProductResource::make($product),
         ]);
     }
 
