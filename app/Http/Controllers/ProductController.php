@@ -6,81 +6,37 @@ use App\Http\Requests\ProductStoreRequest;
 use App\Http\Requests\ProductUpdateRequest;
 use App\Http\Resources\ProductResource;
 use App\Models\Product;
+use App\Services\ProductService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
-use Illuminate\Support\Facades\Storage;
 
 class ProductController extends Controller
 {
     use AuthorizesRequests;
 
+    public function __construct(private readonly ProductService $service) {}
+
     public function store(ProductStoreRequest $request)
     {
-        $validate_data = $request->validated();
-        $validate_data['user_id'] = $request->user()->id;
-        $validate_data['status'] = 'pending';
-        if ($request->hasFile('image')) {
-            $path = $request->file('image')->store('Products', 'public');
-            $validate_data['image'] = $path;
-        }
-        $product = Product::create($validate_data);
-        $product->image_url = $product->image
-           ? asset('storage/'.$product->image)
-           : null;
-        if ($request->has('extra_categories')) {
-            $product->categories()->sync($request->extra_categories);
-        }
+        $product = $this->service->create($request->user(), $request->validated());
 
-        return response()->json([
-            'message' => 'Operation Completed Successfully',
-            'product' => ProductResource::make($product->load('category', 'categories')),
-        ], 201);
+        return response()->json(['message' => 'Product created', 'product' => ProductResource::make($product->load('category', 'categories'))], 201);
     }
 
     public function delete($product_id)
     {
         $product = Product::findOrFail($product_id);
         $this->authorize('delete', $product);
-        if ($product->status !== 'approved') {
-            abort(403, 'can not delete until admin approves it');
-        }
-        if ($product->image && Storage::disk('public')->exists($product->image)) {
-            Storage::disk('public')->delete($product->image);
-        }
-        $product->delete();
+        $this->service->delete($product);
 
-        return response()->json([
-            'message' => 'Product deleted successfully',
-        ], 200);
+        return response()->json(['message' => 'Product deleted successfully']);
     }
 
     public function update(ProductUpdateRequest $request, $product_id)
     {
-        $validate_data = $request->validated();
-
         $product = Product::findOrFail($product_id);
-
         $this->authorize('update', $product);
+        $product = $this->service->update($product, $request->validated());
 
-        // 1️⃣ check status first
-        if ($product->status !== 'approved') {
-            abort(403, 'can not update it until admin approves it');
-        }
-
-        // 2️⃣ update image normally
-        if ($request->hasFile('image')) {
-            if ($product->image && Storage::disk('public')->exists($product->image)) {
-                Storage::disk('public')->delete($product->image);
-            }
-
-            $path = $request->file('image')->store('products', 'public');
-            $validate_data['image'] = $path;
-        }
-
-        // 3️⃣ update other fields
-        $product->update($validate_data);
-
-        $product->refresh();
-
-        return response()->json(['message' => 'Product updated successfully', 'product' => ProductResource::make($product)]);
+        return response()->json(['message' => 'Product updated successfully', 'product' => ProductResource::make($product->load('categories'))]);
     }
 }

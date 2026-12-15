@@ -4,23 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\UserStoreRequest;
 use App\Http\Resources\UserResource;
-use App\Mail\WelcomeMail;
-use App\Models\User;
+use App\Services\UserService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Mail;
 
 class AuthController extends Controller
 {
+    public function __construct(private readonly UserService $service) {}
+
     public function register(UserStoreRequest $request)
     {
-        $validatedData = $request->validated();
-
-        $validatedData['password'] = Hash::make($validatedData['password']);
-
-        $user = User::create($validatedData);
-        Mail::to($user->email)->send(new WelcomeMail($user));
+        $user = $this->service->register($request->validated());
 
         return response()->json([
             'message' => 'Your mono_style account has been created successfully',
@@ -30,11 +24,12 @@ class AuthController extends Controller
 
     public function login(Request $request)
     {
-        if (! Auth::attempt($request->only('email', 'password'))) {
+        $credentials = $request->validate(['email' => 'required|email', 'password' => 'required|string']);
+        if (! Auth::guard('web')->once($credentials)) {
             abort(401);
         }
 
-        $user = User::where('email', $request->email)->first();
+        $user = Auth::guard('web')->user();
 
         $token = $user->createToken('auth_token')->plainTextToken;
 
@@ -47,7 +42,16 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
-        $request->user()->currentAccessToken()->delete();
+        $token = $request->user()->currentAccessToken();
+        if ($token instanceof \Laravel\Sanctum\TransientToken) {
+            Auth::guard('web')->logout();
+            if ($request->hasSession()) {
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+            }
+        } else {
+            $token->delete();
+        }
 
         return response()->json([
             'message' => 'User Loggedout Successfully',

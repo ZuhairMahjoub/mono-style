@@ -5,11 +5,14 @@ namespace App\Http\Controllers;
 use App\Http\Requests\UserUpdateRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
+use App\Services\UserService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 
 class UserController extends Controller
 {
     use AuthorizesRequests;
+
+    public function __construct(private readonly UserService $service) {}
 
     public function getUsers()
     {
@@ -40,7 +43,7 @@ class UserController extends Controller
         $user = User::findOrFail($user_id);
         $this->authorize('update', $user);
         $user_validate = $request->validated();
-        $user->update($user_validate);
+        $this->service->update($user, $user_validate);
 
         return response([
             'message' => 'Operation Completed Successfully',
@@ -52,14 +55,14 @@ class UserController extends Controller
     {
         $user = User::findOrFail($user_id);
         $this->authorize('delete', $user);
-        $user->delete();
+        $this->service->delete($user);
 
         return response()->noContent();
     }
 
     public function deleteall()
     {
-        User::where('role', '!=', 'admin')->delete();
+        $this->service->deleteNonAdmins();
 
         return response()->noContent();
     }
