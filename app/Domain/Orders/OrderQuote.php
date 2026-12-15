@@ -2,6 +2,7 @@
 
 namespace App\Domain\Orders;
 
+use App\Enums\ProductStatus;
 use App\Exceptions\UnavailableProduct;
 use App\Models\Product;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -23,7 +24,7 @@ final readonly class OrderQuote
             if (! $product) {
                 throw (new ModelNotFoundException)->setModel(Product::class, [$id]);
             }
-            if ($product->status !== 'approved') {
+            if ($product->status !== ProductStatus::Approved->value) {
                 throw new UnavailableProduct;
             }
             $quantity = (int) $line['quantity'];

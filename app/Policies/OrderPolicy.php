@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\UserRole;
 use App\Models\Order;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
@@ -13,9 +14,10 @@ class OrderPolicy
      */
     public function viewAny(User $user)
     {
-        if($user->role==='admin'){
+        if ($user->role === UserRole::Admin->value) {
             return Response::allow();
         }
+
         return Response::deny('Only admins can do that');
     }
 
@@ -24,9 +26,10 @@ class OrderPolicy
      */
     public function view(User $user, Order $order)
     {
-        if($user->role === 'admin'|| ($user->role === 'user' && $user->id === $order->user_id)){
-        return Response::allow();
-      }
+        if ($user->role === UserRole::Admin->value || ($user->role === UserRole::User->value && $user->id === $order->user_id)) {
+            return Response::allow();
+        }
+
         return Response::deny('You are not allowed to view this order');
     }
 
@@ -43,25 +46,24 @@ class OrderPolicy
      */
     public function update(User $user, Order $order)
     {
-      if($user->role === 'admin'|| ($user->role === 'user' && $user->id === $order->user_id)){
-        return Response::allow();
-      }
+        if ($user->role === UserRole::Admin->value || ($user->role === UserRole::User->value && $user->id === $order->user_id)) {
+            return Response::allow();
+        }
+
         return Response::deny('You are not allowed to update this order');
     }
-    
 
     /**
      * Determine whether the user can delete the model.
      */
     public function delete(User $user, Order $order)
-{
-    if($user->role === 'admin'|| ($user->role === 'user' && $user->id === $order->user_id)){
-        return Response::allow();
-      }
+    {
+        if ($user->role === UserRole::Admin->value || ($user->role === UserRole::User->value && $user->id === $order->user_id)) {
+            return Response::allow();
+        }
+
         return Response::deny('You are not allowed to delete this order');
     }
-
-
 
     /**
      * Determine whether the user can restore the model.

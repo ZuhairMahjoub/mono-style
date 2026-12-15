@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ProductStatus;
 use App\Http\Resources\ProductResource;
 use App\Models\Product;
 
@@ -24,7 +25,7 @@ class ProductModerationController extends Controller
     public function pending()
     {
         $products = Product::with('category', 'user')
-            ->where('status', 'pending')
+            ->where('status', ProductStatus::Pending->value)
             ->get();
 
         return response()->json([
@@ -38,7 +39,7 @@ class ProductModerationController extends Controller
     {
         $product = Product::findOrFail($id);
         $product->update([
-            'status' => 'approved',
+            'status' => ProductStatus::Approved->value,
         ]);
 
         return response()->json([
@@ -52,7 +53,7 @@ class ProductModerationController extends Controller
     {
         $product = Product::findOrFail($id);
         $product->update([
-            'status' => 'rejected',
+            'status' => ProductStatus::Rejected->value,
         ]);
 
         return response()->json([

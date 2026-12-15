@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\UserRole;
 use Closure;
 use Illuminate\Http\Request;
 
@@ -14,7 +15,7 @@ class IsAdmin
      */
     public function handle(Request $request, Closure $next)
     {
-        if ($request->user()->role !== 'admin') {
+        if ($request->user()->role !== UserRole::Admin->value) {
             abort(403, 'Only admins can do that');
         }
 

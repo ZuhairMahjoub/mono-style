@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\UserRole;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
@@ -37,13 +38,14 @@ class ProductPolicy
      */
     public function update(User $user, Product $product)
     {
-       if($user->role=='admin'){
-        return Response::allow();
-       }
-       if($user->id==$product->user_id){
-        return Response::allow();
-       }
-       return Response::deny('You are not allowed to update this product');
+        if ($user->role == UserRole::Admin->value) {
+            return Response::allow();
+        }
+        if ($user->id == $product->user_id) {
+            return Response::allow();
+        }
+
+        return Response::deny('You are not allowed to update this product');
     }
 
     /**
@@ -51,12 +53,13 @@ class ProductPolicy
      */
     public function delete(User $user, Product $product)
     {
-        if($user->role=='admin'){
+        if ($user->role == UserRole::Admin->value) {
             return Response::allow();
         }
-        if($user->id==$product->user_id){
+        if ($user->id == $product->user_id) {
             return Response::allow();
         }
+
         return Response::deny('You are not allowed to delete this product');
     }
 

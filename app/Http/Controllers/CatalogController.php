@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ProductStatus;
 use App\Http\Resources\ProductResource;
 use App\Models\Product;
 use Illuminate\Database\Eloquent\Builder;
@@ -11,7 +12,7 @@ final class CatalogController extends Controller
 {
     private function approved(): Builder
     {
-        return Product::with('category')->where('status', 'approved');
+        return Product::with('category')->where('status', ProductStatus::Approved->value);
     }
 
     private function present(Product $product): array

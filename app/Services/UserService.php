@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\UserRole;
 use App\Mail\WelcomeMail;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -37,7 +38,7 @@ final class UserService
 
     public function deleteNonAdmins(): void
     {
-        User::where('role', '!=', 'admin')->chunkById(100, function ($users) {
+        User::where('role', '!=', UserRole::Admin->value)->chunkById(100, function ($users) {
             foreach ($users as $user) {
                 $this->delete($user);
             }
