@@ -18,6 +18,7 @@ Route::get('/users', function (Request $request) {
     return \App\Http\Resources\UserResource::make($request->user())->resolve($request);
 })->middleware('auth:sanctum');
 
+Route::get('categories/tree', [CategoryController::class, 'getCategoryTree']);
 Route::get('children/categories/{parent_id}', [CategoryController::class, 'getChildrenCategories']);
 Route::get('parent/category/{children_id}', [CategoryController::class, 'getParentCategory']);
 
