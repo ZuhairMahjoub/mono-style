@@ -9,6 +9,9 @@ class CategoryResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
-        return [...$this->resource->only(['id', 'name', 'parent_id', 'created_at', 'updated_at'])];
+        return [
+            ...$this->resource->only(['id', 'name', 'parent_id', 'created_at', 'updated_at']),
+            'children' => self::collection($this->whenLoaded('children')),
+        ];
     }
 }

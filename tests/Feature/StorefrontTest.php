@@ -45,6 +45,23 @@ class StorefrontTest extends TestCase
         return ['products' => [['id' => $this->shirt->id, 'quantity' => 2]]];
     }
 
+    public function test_guest_can_read_three_category_levels_without_changing_direct_children(): void
+    {
+        $root = Category::findOrFail($this->shirt->category_id);
+        $child = $root->children()->create(['name' => 'Shirts']);
+        $leaf = $child->children()->create(['name' => 'Cotton']);
+
+        $this->getJson('/api/categories/tree')->assertOk()
+            ->assertJsonCount(1, 'data.items')
+            ->assertJsonPath('data.items.0.id', $root->id)
+            ->assertJsonPath('data.items.0.children.0.id', $child->id)
+            ->assertJsonPath('data.items.0.children.0.children.0.id', $leaf->id);
+
+        $this->getJson("/api/children/categories/{$root->id}")->assertOk()
+            ->assertJsonPath('information.0.id', $child->id)
+            ->assertJsonMissingPath('information.0.children');
+    }
+
     public function test_catalog_filters_before_pagination(): void
     {
         $this->getJson('/api/products')->assertOk()->assertJsonPath('data.count', 1);

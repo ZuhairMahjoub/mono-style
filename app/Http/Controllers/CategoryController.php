@@ -4,9 +4,25 @@ namespace App\Http\Controllers;
 
 use App\Http\Resources\CategoryResource;
 use App\Models\Category;
+use Illuminate\Http\JsonResponse;
 
 class CategoryController extends Controller
 {
+    public function getCategoryTree(): JsonResponse
+    {
+        $categories = Category::whereNull('parent_id')
+            ->with('children.children')
+            ->orderBy('id')
+            ->get();
+
+        return response()->json([
+            'status' => 'success',
+            'code' => 200,
+            'message' => 'Categories retrieved successfully',
+            'data' => ['items' => CategoryResource::collection($categories)],
+        ]);
+    }
+
     public function getChildrenCategories($parent_id)
     {
         $children = Category::findOrFail($parent_id);
